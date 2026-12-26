@@ -1,0 +1,179 @@
+.chatbox-open {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 10;
+    height: 52px;
+    padding: 0 24px;
+    border: none;
+    border-radius: 26px;
+    background: var(--accent);
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+    cursor: pointer;
+}
+.chatbox-open:hover {
+    background: var(--accent-dark);
+}
+.chatbox {
+    position: fixed;
+    right: 24px;
+    bottom: 24px;
+    z-index: 10;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    width: min(380px, calc(100vw - 48px));
+    height: min(560px, calc(100dvh - 48px));
+    border-radius: 12px;
+    overflow: hidden;
+    background: white;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.25);
+}
+.chatbox header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 10px 10px 18px;
+    background: var(--text);
+    color: white;
+}
+.chatbox h2 {
+    font-size: 17px;
+    font-weight: 600;
+}
+.chatbox header button {
+    width: 36px;
+    height: 36px;
+    border: none;
+    background: none;
+    color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+.chatbox a {
+    color: var(--accent);
+}
+.chatbox-login {
+    padding: 24px 18px;
+}
+.chatbox-messages {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    font-size: 15px;
+}
+.chatbox-message {
+    max-width: 85%;
+    padding: 8px 14px;
+    border-radius: 14px;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+.chatbox-message.assistant {
+    align-self: flex-start;
+    background: #f0f0f0;
+}
+.chatbox-message.waiting {
+    color: var(--text-soft);
+}
+.chatbox-message.customer {
+    align-self: flex-end;
+    background: var(--accent);
+    color: white;
+}
+.chatbox-message.shop {
+    align-self: center;
+    color: #1b6e3c;
+    background: #e8f5ec;
+    font-weight: 500;
+}
+.chatbox-message.error {
+    align-self: center;
+    color: #b3261e;
+    background: #fdecea;
+}
+.chatbox-confirm {
+    padding: 14px;
+    border: 1px solid #d9d9d9;
+    border-radius: 10px;
+}
+.chatbox-order {
+    margin: 10px 0;
+    padding: 10px;
+    border-radius: 6px;
+    background: var(--surface);
+    font-size: 14px;
+}
+.chatbox-confirm button {
+    height: 40px;
+    margin: 4px 8px 0 0;
+    padding: 0 16px;
+    border: 1px solid #c9c9c9;
+    border-radius: 4px;
+    background: white;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.chatbox-confirm button.danger {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+}
+.chatbox form {
+    display: flex;
+    gap: 8px;
+    padding: 10px 12px 6px;
+    border-top: 1px solid #e6e6e6;
+}
+.chatbox input {
+    flex: 1;
+    min-width: 0;
+    height: 42px;
+    box-sizing: border-box;
+    padding: 0 12px;
+    border: 1px solid #c9c9c9;
+    border-radius: 6px;
+    font-size: 16px;
+}
+.chatbox form button {
+    height: 42px;
+    padding: 0 16px;
+    border: none;
+    border-radius: 6px;
+    background: var(--accent);
+    color: white;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.chatbox form button:disabled {
+    background: #e4e4e4;
+    color: #6b6b6b;
+    cursor: default;
+}
+.chatbox-note {
+    padding: 0 12px 10px;
+    color: var(--text-soft);
+    font-size: 12px;
+}
+@media (max-width: 480px) {
+    .chatbox {
+        left: 8px;
+        right: 8px;
+        bottom: 8px;
+        width: auto;
+        height: min(600px, calc(100dvh - 16px));
+    }
+    .chatbox-open {
+        right: 16px;
+        bottom: 16px;
+    }
+}

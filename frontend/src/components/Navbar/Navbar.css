@@ -1,0 +1,127 @@
+.Navbar{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px 24px;
+    box-shadow: 0 1px 3px -2px black;
+    padding: 10px var(--page-x);
+}
+.nav-logo{
+    display: flex;
+    align-items: center;
+    gap:10px;
+}
+.nav-logo img{
+    height:50px;
+}
+.nav-logo p{
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-size: clamp(20px, 2vw, 30px);
+    font-weight: 600;
+    white-space: nowrap;
+    color: #383838; /* same as the footer logo */
+}
+.nav-menu{
+    display: flex;
+    align-items: center;
+    list-style: none;
+    padding: 0;
+    gap: clamp(20px, 3.4vw, 50px);
+    color: var(--brand);
+    font-size: 20px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+.nav-menu li{
+    position: relative;
+    cursor: pointer;
+}
+.nav-menu hr{
+   position: absolute;
+   left: 10%;
+   bottom: -6px;
+   border:none;
+   margin: 0;
+   width:80%;
+   height:4px;
+   border-radius: 10px;
+   background-color: brown;
+}
+.nav-login-cart{
+    display: flex;
+    align-items: center;
+    gap: clamp(16px, 2.5vw, 45px);
+}
+.nav-login-cart a{
+    display: flex;
+    text-decoration: none;
+}
+.nav-login-cart button{
+    width: clamp(100px, 10vw, 150px);
+    height:45px;
+    border: 1px solid brown;
+    border-radius: 50px;
+    background: #f9f9f9;
+    color: var(--brand);
+    font-size: 18px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+.nav-login-cart button:hover{
+    background:#f3ebe2;
+}
+.nav-cart-count{
+    box-sizing: border-box;
+    min-width:22px;
+    height:22px;
+    padding: 0 5px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--accent);
+    border-radius: 20px;
+    margin-top: -30px;
+    /* Sits on the cart icon's corner, whatever the gap is. */
+    margin-left: calc(-12px - clamp(16px, 2.5vw, 45px));
+    color: white;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+@media (max-width: 1150px){
+    .Navbar{
+        flex-wrap: wrap;
+    }
+    .nav-menu{
+        order: 3;
+        width: 100%;
+        justify-content: center;
+        padding-bottom: 8px;
+        font-size: 17px;
+    }
+}
+@media (max-width: 480px){
+    .Navbar{
+        column-gap: 10px;
+        padding: 10px 14px;
+    }
+    .nav-menu{
+        gap: 14px;
+        font-size: 15px;
+    }
+    .nav-logo{
+        gap: 6px;
+    }
+    .nav-logo img{
+        height: 34px;
+    }
+    .nav-logo p{
+        font-size: 16px;
+    }
+    .nav-login-cart button{
+        width: 76px;
+        height: 38px;
+        font-size: 15px;
+    }
+}

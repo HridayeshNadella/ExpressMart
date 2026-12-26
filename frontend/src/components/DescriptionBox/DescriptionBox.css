@@ -1,0 +1,46 @@
+.descriptionBox {
+    margin: 0 var(--page-x); /* Matches Productdisplay margins */
+    display: flex;
+    flex-direction: column; /* Stacks content vertically */
+    gap: 20px; /* Consistent spacing between elements */
+    font-size: 16px; /* Matches the text style of Productdisplay */
+    color: #1c1c1c; /* Matches Productdisplay color */
+    margin-bottom: 100px; /* Consistent bottom spacing */
+  }
+  
+  .descriptionBox-navigator {
+    display: flex;
+    
+    font-size: 18px;
+    font-weight: 600;
+    border-bottom: 2px solid #ebebeb; /* Adds a separator */
+    padding-bottom: 10px;
+  }
+  
+  .descriptionbox-nav-box {
+    
+    cursor: pointer;
+    display: flex;
+align-items: center;
+justify-content: center;
+font-size: 16px;
+font-weight: 600;
+width: 171px;
+height: 70px;
+border: 1px solid #d0d0d0;
+  }
+  
+  .descriptionbox-nav-box.fade {
+    color: #6b7280; /* Faded color for inactive tab */
+  }
+  
+  .descriptionbox-description {
+    
+    border: 1px solid #D0D0D0;
+    padding: 20px; /* Improves readability */
+  }
+  
+  .descriptionbox-description p {
+    margin-bottom: 15px; /* Adds space between paragraphs */
+  }
+  

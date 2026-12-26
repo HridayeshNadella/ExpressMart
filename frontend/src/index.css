@@ -1,0 +1,44 @@
+*{
+  margin: 0;
+}
+:root {
+  /* The shop's colors and side spacing. Change them here and every page follows. */
+  --accent: #e02f2f;
+  --accent-dark: #b92222;
+  --brand: #9a5a16;
+  --text: #171717;
+  --text-soft: #5c5c5c;
+  --surface: #f7f7f7;
+  --page-x: clamp(16px, 7.5vw, 140px);
+
+  font-family: 'Poppins', system-ui, Helvetica, Arial, sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+
+  /* The design is made for a white page, so it stays light in dark mode too. */
+  color-scheme: light;
+  color: var(--text);
+  background-color: #ffffff;
+
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body{
+  font-family: inherit;
+}
+button, input{
+  font-family: inherit;
+}
+button{
+  background-color: #f9f9f9;
+}
+img{
+  max-width: 100%;
+}
+:is(a, button, input):focus-visible{
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

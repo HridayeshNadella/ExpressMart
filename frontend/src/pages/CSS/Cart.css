@@ -1,0 +1,5 @@
+.cart {
+    margin: 40px auto 80px; /* Center the cart horizontally */
+    max-width: 1200px; /* Restrict the width */
+    padding: 0 16px;
+}

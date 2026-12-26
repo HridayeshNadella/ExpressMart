@@ -1,0 +1,77 @@
+.item{
+   width:100%;
+   max-width:350px;
+   transition: transform 0.25s ease;
+}
+.item img{
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 350 / 418;
+    object-fit: cover;
+}
+.item p{
+    margin:6px 0px;
+
+}
+.item-prices{
+    display:flex;
+    gap:20px;
+}
+.item-prices-new{
+    color: #374151;
+    font-size:18px;
+    font-weight: 600;
+}
+.item-prices-old{
+    color:#6b7280;
+    font-size:18px;
+    font-weight: 500;
+    text-decoration: line-through;
+}
+.item:hover{
+    transform: scale(1.04);
+}
+
+/* Used by every list of products: four in a row, then three or two on smaller screens. */
+.popular-item,
+.collections,
+.relatedproducts-item,
+.shopcategory-products{
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0 var(--page-x);
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 350px));
+    justify-content: center;
+    gap: 30px;
+}
+@media (max-width: 1000px){
+    .shopcategory-products{
+        grid-template-columns: repeat(3, minmax(0, 350px));
+    }
+    .popular-item,
+    .collections,
+    .relatedproducts-item{
+        grid-template-columns: repeat(2, minmax(0, 350px));
+    }
+}
+@media (max-width: 640px){
+    .popular-item,
+    .collections,
+    .relatedproducts-item,
+    .shopcategory-products{
+        grid-template-columns: repeat(2, minmax(0, 350px));
+        gap: 24px 14px;
+    }
+    .item p{
+        font-size: 14px;
+    }
+    .item-prices{
+        gap: 10px;
+    }
+    .item-prices-new,
+    .item-prices-old{
+        font-size: 15px;
+    }
+}

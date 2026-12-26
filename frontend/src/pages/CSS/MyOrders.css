@@ -1,0 +1,111 @@
+.myorders {
+    box-sizing: border-box;
+    max-width: 1000px;
+    min-height: 50vh;
+    margin: 50px auto 100px;
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+.myorders > h1 {
+    font-size: clamp(28px, 3vw, 40px);
+    font-weight: 600;
+}
+.myorders a {
+    color: var(--accent);
+}
+.myorders-order {
+    border: 1px solid #e2e2e2;
+    border-radius: 8px;
+    overflow: hidden;
+}
+.myorders-top,
+.myorders-bottom {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 14px 20px;
+    background: var(--surface);
+}
+.myorders-top h2 {
+    font-size: 18px;
+    font-weight: 600;
+}
+.myorders-date {
+    margin-left: auto;
+    color: var(--text-soft);
+}
+.myorders-status {
+    padding: 2px 12px;
+    border-radius: 20px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #1f4e8c;
+    background: #e3edf9;
+}
+.myorders-status.delivered {
+    color: #1b6e3c;
+    background: #e0f2e6;
+}
+.myorders-status.cancelled {
+    color: #55585e;
+    background: #e6e7ea;
+}
+.myorders-item {
+    display: grid;
+    grid-template-columns: 70px 1fr auto;
+    align-items: center;
+    gap: 16px;
+    padding: 14px 20px;
+}
+.myorders-item + .myorders-item {
+    border-top: 1px solid #eee;
+}
+.myorders-item img {
+    display: block;
+    width: 70px;
+    height: 84px;
+    object-fit: cover;
+    border-radius: 5px;
+}
+.myorders-details {
+    color: var(--text-soft);
+    font-size: 15px;
+}
+.myorders-price {
+    font-weight: 600;
+}
+.myorders-bottom {
+    justify-content: space-between;
+    min-height: 42px;
+}
+.myorders-confirm {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+}
+.myorders button {
+    height: 42px;
+    padding: 0 18px;
+    border: 1px solid #c9c9c9;
+    border-radius: 4px;
+    background: white;
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+.myorders button:hover {
+    background: #f0f0f0;
+}
+.myorders button.danger {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: white;
+}
+.myorders button.danger:hover {
+    background: var(--accent-dark);
+}

@@ -1,0 +1,15 @@
+/* Short messages from the shop, such as an error or "order placed". */
+.shop-message {
+  padding: 12px 20px;
+  text-align: center;
+  color: #b3261e;
+  background: #fdecea;
+}
+.shop-message.success {
+  color: #1b6e3c;
+  background: #e8f5ec;
+}
+.shop-message a {
+  color: inherit;
+  font-weight: 600;
+}

@@ -1,0 +1,54 @@
+package com.expmart_back.backend.order;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.expmart_back.backend.cart.CartItem;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.OrderBy;
+import jakarta.persistence.Table;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "orders")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Order {
+
+	@Id
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
+	private Long userId;
+	@Enumerated(EnumType.STRING)
+	@JdbcTypeCode(SqlTypes.VARCHAR)
+	@Setter
+	private OrderStatus status;
+	private BigDecimal total;
+	private Instant createdAt;
+	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
+	@OrderBy("id")
+	private List<OrderItem> items = new ArrayList<>();
+
+	Order(Long userId, List<CartItem> cart) {
+		this.userId = userId;
+		this.status = OrderStatus.PLACED;
+		this.createdAt = Instant.now();
+		cart.forEach((item) -> this.items.add(new OrderItem(this, item)));
+		this.total = this.items.stream().map(OrderItem::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+	}
+
+}
