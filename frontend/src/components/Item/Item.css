@@ -23,12 +23,6 @@
     font-size:18px;
     font-weight: 600;
 }
-.item-prices-old{
-    color:#6b7280;
-    font-size:18px;
-    font-weight: 500;
-    text-decoration: line-through;
-}
 .item:hover{
     transform: scale(1.04);
 }
@@ -70,8 +64,7 @@
     .item-prices{
         gap: 10px;
     }
-    .item-prices-new,
-    .item-prices-old{
+    .item-prices-new{
         font-size: 15px;
     }
 }

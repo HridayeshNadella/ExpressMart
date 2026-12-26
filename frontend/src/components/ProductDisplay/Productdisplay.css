@@ -52,11 +52,6 @@
     font-weight: 700;
 }
 
-.productdisplay-right-price-old {
-    color: #6b7280;
-    text-decoration: line-through;
-}
-
 .productdisplay-right-price-new {
     color: var(--accent);
 }
