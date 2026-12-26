@@ -37,6 +37,7 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
@@ -77,6 +78,9 @@ class ApiTest {
 			.andExpect(status().isOk())
 			.andExpect(jsonPath("$", hasSize(36)))
 			.andExpect(jsonPath("$[0].id").value(1))
+			.andExpect(jsonPath("$[0].type").value("Jacket"))
+			.andExpect(jsonPath("$[0].description").value(startsWith("Plush faux fur jacket")))
+			.andExpect(jsonPath("$[?(@.type == '' || @.description == '')]", hasSize(0)))
 			.andExpect(jsonPath("$[0].image").value("product_1.png"))
 			.andExpect(jsonPath("$[0].new_price").value(50.00))
 			.andExpect(jsonPath("$[0].old_price").value(80.50));

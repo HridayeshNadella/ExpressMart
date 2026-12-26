@@ -66,4 +66,4 @@ comes from the token, never from the assistant.
 ## Changing the database
 
 Tables are created by the files in `src/main/resources/db/migration`. Don't edit a file that has already
-run: add a new one, such as `V6__add_reviews.sql`.
+run: add a new one, such as `V7__add_reviews.sql`.

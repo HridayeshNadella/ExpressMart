@@ -1,5 +1,6 @@
 import React, { useContext, useRef, useState } from 'react'
 import { Link } from 'react-router-dom';
+import { CATEGORY_NAMES } from '../../categoryNames'
 import './Productdisplay.css';
 import star_icon from '../../assets/star_icon.png';
 import star_dull_icon from '../../assets/star_dull_icon.png';
@@ -70,7 +71,7 @@ const Productdisplay = (props) => {
              <div className="productdisplay-right-price-new">${product.new_price}</div>
            </div>
            <div className="productdisplay-right-description">
-            A  soft, woolen sweatshirt, perfect for chilly days. Crafted from high-quality, breathable wool, it offers natural insulation while remaining lightweight. The classic, relaxed fit and ribbed cuffs ensure all-day comfort and style, whether you're lounging at home or heading out.
+            {product.description}
            </div>
            <div className="productdisplay-right-size">
             <h1>Select Size</h1>
@@ -87,7 +88,7 @@ const Productdisplay = (props) => {
            {added && <p className='shop-message success' role='status'>Added to your cart. <Link to='/cart'>View cart</Link></p>}
            {error && <p className='shop-message' role='alert'>{error}</p>}
 
-           <p className='productdisplay-right-category'><span>Category :</span>Women,T-shirt,Crop Top</p>
+           <p className='productdisplay-right-category'><span>Category :</span>{CATEGORY_NAMES[product.category]}, {product.type}</p>
            <p className='productdisplay-right-category'><span>Tags :</span>Modern,Latest</p>
 
 

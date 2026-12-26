@@ -22,6 +22,8 @@ public class Product {
 	private Long id;
 	private String name;
 	private String category;
+	private String type;
+	private String description;
 	private String image;
 	private BigDecimal newPrice;
 	private BigDecimal oldPrice;
