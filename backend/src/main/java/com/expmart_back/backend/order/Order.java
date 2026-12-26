@@ -37,7 +37,11 @@ public class Order {
 	@JdbcTypeCode(SqlTypes.VARCHAR)
 	@Setter
 	private OrderStatus status;
+	/** What the order costs, after any discount. */
 	private BigDecimal total;
+	/** Empty if no promo code was used. */
+	private String promoCode;
+	private BigDecimal discount;
 	/** Taken from the customer's demo money. 0 for orders placed before demo money existed. */
 	private BigDecimal paid;
 	private Instant createdAt;
@@ -45,12 +49,17 @@ public class Order {
 	@OrderBy("id")
 	private List<OrderItem> items = new ArrayList<>();
 
-	Order(Long userId, List<CartItem> cart) {
+	/** The promo code can be null. */
+	Order(Long userId, List<CartItem> cart, PromoCode promo) {
 		this.userId = userId;
 		this.status = OrderStatus.PLACED;
 		this.createdAt = Instant.now();
 		cart.forEach((item) -> this.items.add(new OrderItem(this, item)));
-		this.total = this.items.stream().map(OrderItem::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+		BigDecimal fullPrice = this.items.stream().map(OrderItem::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+		this.total = (promo == null) ? fullPrice
+				: this.items.stream().map((item) -> item.lineTotal(promo)).reduce(BigDecimal.ZERO, BigDecimal::add);
+		this.promoCode = (promo == null) ? null : promo.name();
+		this.discount = fullPrice.subtract(this.total);
 		this.paid = this.total;
 	}
 

@@ -29,6 +29,7 @@ const ShopContextProvider = (props) => {
     const [cartItems, setCartItems] = useState(() => (read("session") ? [] : readGuestCart()));
     const [cartError, setCartError] = useState("");
     const [balance, setBalance] = useState(null); // demo money, null until it is loaded
+    const [promo, setPromo] = useState(null); // the promo code in use: { code, percent } or null
     const [ordersVersion, setOrdersVersion] = useState(0); // goes up when the assistant changes an order
     const token = session?.token;
     const currentToken = useRef(token);
@@ -121,7 +122,10 @@ const ShopContextProvider = (props) => {
     };
     const signup = (details) => startSession("/api/auth/signup", details);
     const login = (details) => startSession("/api/auth/login", details);
-    const logout = () => changeSession(null);
+    const logout = () => {
+        changeSession(null);
+        setPromo(null);
+    };
 
     const changeGuestQuantity = (productId, size, change) => {
         let cart = readGuestCart();
@@ -164,10 +168,15 @@ const ShopContextProvider = (props) => {
         else changeGuestQuantity(productId, size, -(findItem(readGuestCart(), productId, size)?.quantity || 0));
     };
     const checkout = async () => {
-        const order = await cartRequest("/api/orders", { method: "POST" }, () => []);
+        const order = await cartRequest("/api/orders", {
+            method: "POST", body: () => promo && { promo_code: promo.code },
+        }, () => []);
+        setPromo(null);
         loadBalance();
         return order;
     };
+    const applyPromo = async (code) => setPromo(await api(`/api/promo-codes/check?code=${encodeURIComponent(code)}`));
+    const removePromo = () => setPromo(null);
     const getOrders = useCallback(() => request("/api/orders"), [request]);
     const askAssistant = async (path, body) => {
         const answer = await request(path, { method: "POST", body, url: ASSISTANT_URL });
@@ -181,17 +190,22 @@ const ShopContextProvider = (props) => {
     };
 
     const getProducts = (ids) => ids.map((id) => all_product.find((product) => product.id === id)).filter(Boolean);
-    const getTotalCartAmount = () => {
+    // Rounded to the cent for each product, like the backend does it.
+    const withPromo = (price) => (promo ? Math.round(Math.round(price * 100) * (100 - promo.percent) / 100) / 100 : price);
+    const sumCart = (priceOf) => {
         const total = cartItems.reduce((sum, { productId, quantity }) =>
-            sum + (getProducts([productId])[0]?.new_price || 0) * quantity, 0);
+            sum + priceOf(getProducts([productId])[0]?.new_price || 0) * quantity, 0);
         return Math.round(total * 100) / 100;
     };
+    const getTotalCartAmount = () => sumCart((price) => price);
+    const getDiscountedCartAmount = () => sumCart(withPromo);
     const getTotalCartItems = () => cartItems.reduce((sum, { quantity }) => sum + quantity, 0);
 
     const contextValue = {
         all_product, productsStatus, getProducts,
         user: session?.user, balance, signup, login, logout,
         cartItems, cartError, addToCart, changeQuantity, removeFromCart, checkout, getTotalCartAmount, getTotalCartItems,
+        promo, applyPromo, removePromo, withPromo, getDiscountedCartAmount,
         getOrders, cancelOrder, ordersVersion, askAssistant,
     };
     return (

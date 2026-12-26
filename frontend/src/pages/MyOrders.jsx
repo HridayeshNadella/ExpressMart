@@ -2,6 +2,8 @@ import { useContext, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import './CSS/MyOrders.css';
 import { ShopContext } from '../Context/ShopContext';
+import Price from '../components/Price/Price';
+import { money } from '../money';
 import { productImage } from '../productImages';
 
 const statusNames = { PLACED: 'Placed', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
@@ -41,7 +43,7 @@ const MyOrders = () => {
     <div className='myorders'>
       <div className='myorders-heading'>
         <h1>My Orders</h1>
-        {balance !== null && <p>Your demo money: <b>${balance}</b></p>}
+        {balance !== null && <p>Your demo money: <b>{money(balance)}</b></p>}
       </div>
       {error && <p className='shop-message' role='alert'>{error}</p>}
       {!orders && !error && <p>Loading your orders...</p>}
@@ -51,7 +53,7 @@ const MyOrders = () => {
           <div className='myorders-top'>
             <h2>Order #{order.id}</h2>
             <span className={`myorders-status ${order.status.toLowerCase()}`}>{statusNames[order.status]}</span>
-            {order.refunded > 0 && <span className='myorders-status refunded'>Refunded ${order.refunded}</span>}
+            {order.refunded > 0 && <span className='myorders-status refunded'>Refunded {money(order.refunded)}</span>}
             <span className='myorders-date'>{new Date(order.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
           </div>
           {order.items.map((item) => (
@@ -61,14 +63,17 @@ const MyOrders = () => {
                 <p>{item.product_name}</p>
                 <p className='myorders-details'>{item.size && `Size: ${item.size} · `}Quantity: {item.quantity}</p>
               </div>
-              <p className='myorders-price'>${item.line_total}</p>
+              <p className='myorders-price'>{money(item.line_total)}</p>
             </div>
           ))}
           <div className='myorders-bottom'>
-            <p>Total: <b>${order.total}</b></p>
+            <p>
+              Total: <b><Price full={order.total + (order.discount || 0)} now={order.total}/></b>
+              {order.promo_code && <span className='myorders-status promo'>{order.promo_code}</span>}
+            </p>
             {order.status === 'PLACED' && (asking === order.id
               ? <div className='myorders-confirm'>
-                  <span>Cancel this order?{order.paid > 0 && ` You'll get $${order.paid} back.`}</span>
+                  <span>Cancel this order?{order.paid > 0 && ` You'll get ${money(order.paid)} back.`}</span>
                   <button className='danger' onClick={() => cancel(order.id)} disabled={cancelling}>Yes, cancel it</button>
                   <button onClick={() => setAsking(null)} disabled={cancelling}>Keep it</button>
                 </div>

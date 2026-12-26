@@ -355,6 +355,60 @@ class ApiTest {
 		balance(token, 950.00);
 	}
 
+	// Promo codes
+
+	@Test
+	void anyoneCanCheckAPromoCode() throws Exception {
+		promo("EXPRESS10").andExpect(status().isOk())
+			.andExpect(jsonPath("$.code").value("EXPRESS10"))
+			.andExpect(jsonPath("$.percent").value(10));
+		promo(" express20 ").andExpect(jsonPath("$.code").value("EXPRESS20")).andExpect(jsonPath("$.percent").value(20));
+		for (String wrong : List.of("EXPRESS30", "EXPRESS1", "EXPRESS 10", "", "10%/x")) {
+			promo(wrong).andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail").value("Invalid promo code"));
+		}
+	}
+
+	@Test
+	void aPromoCodeLowersWhatIsPaidAndRefunded() throws Exception {
+		String token = newUser();
+		add(token, 1, 2);
+		add(token, 36, 1);
+		int id = id(checkout(token, "express10").andExpect(status().isCreated())
+			.andExpect(jsonPath("$.promo_code").value("EXPRESS10"))
+			.andExpect(jsonPath("$.discount").value(18.50))
+			.andExpect(jsonPath("$.total").value(166.50))
+			.andExpect(jsonPath("$.paid").value(166.50)));
+		balance(token, 833.50);
+		send(post("/api/orders/" + id + "/cancel"), token).andExpect(jsonPath("$.refunded").value(166.50));
+		balance(token, 1000.00);
+
+		add(token, 1, 1);
+		checkout(token, "EXPRESS20").andExpect(jsonPath("$.discount").value(10.00))
+			.andExpect(jsonPath("$.total").value(40.00));
+		balance(token, 960.00);
+	}
+
+	@Test
+	void anInvalidPromoCodeStopsTheCheckout() throws Exception {
+		String token = newUser();
+		add(token, 1, 1);
+		checkout(token, "EXPRESS99").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("Invalid promo code"));
+		send(get("/api/cart"), token).andExpect(jsonPath("$.count").value(1));
+		balance(token, 1000.00);
+		checkout(token).andExpect(jsonPath("$.discount").value(0)).andExpect(jsonPath("$.promo_code").isEmpty());
+	}
+
+	@Test
+	void aPromoCodeCanMakeAnOrderAffordable() throws Exception {
+		String token = newUser();
+		add(token, 1, 25);
+		checkout(token, "EXPRESS10").andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("Not enough demo money: this order costs $1125 and you have $1000"));
+		checkout(token, "EXPRESS20").andExpect(status().isCreated());
+		balance(token, 0);
+	}
+
 	// Several requests at the same moment
 
 	@Test
@@ -454,6 +508,14 @@ class ApiTest {
 
 	private ResultActions checkout(String token) throws Exception {
 		return send(post("/api/orders"), token);
+	}
+
+	private ResultActions checkout(String token, String promoCode) throws Exception {
+		return send(json(post("/api/orders"), "{\"promo_code\": \"%s\"}".formatted(promoCode)), token);
+	}
+
+	private ResultActions promo(String code) throws Exception {
+		return mvc.perform(get("/api/promo-codes/check").param("code", code));
 	}
 
 	private void balance(String token, double expected) throws Exception {

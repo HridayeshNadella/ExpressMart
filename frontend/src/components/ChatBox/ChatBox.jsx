@@ -1,13 +1,14 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import './ChatBox.css';
+import { money } from '../../money';
 import { ShopContext } from '../../Context/ShopContext';
 
 const welcome = { from: 'assistant', text: 'Hi! Ask me about your orders, such as "Where is my last order?" or "Cancel order 12".' };
 
 const OrderToCancel = ({ order }) => (
   <div className='chatbox-order'>
-    <p><b>Order #{order.orderId}</b> · ${order.total}</p>
+    <p><b>Order #{order.orderId}</b> · {money(order.total)}</p>
     {order.items.map((item, i) => (
       <p key={i}>{item.quantity} × {item.productName}{item.size !== 'not recorded' && `, size ${item.size}`}</p>
     ))}
@@ -40,7 +41,7 @@ const ChatBox = () => {
       const answer = await askAssistant(path, { conversation_id: conversationId, ...body });
       // This comes from the shop itself, so it is right even if the assistant words it badly.
       say(...answer.cancelled.map((id) => ({ from: 'shop', text: `Order #${id} is cancelled.` })));
-      if (answer.refunded > 0) say({ from: 'shop', text: `$${answer.refunded} is back in your demo money.` });
+      if (answer.refunded > 0) say({ from: 'shop', text: `${money(answer.refunded)} is back in your demo money.` });
       if (answer.reply) say({ from: 'assistant', text: answer.reply });
       setConfirm(answer.confirm);
     } catch (error) {
@@ -86,7 +87,7 @@ const ChatBox = () => {
                 <div className='chatbox-confirm'>
                   <p>
                     {confirm.orders.length === 1 ? 'Cancel this order?' : 'Cancel these orders?'}
-                    {refund > 0 && ` You'll get $${refund} back.`} This can&apos;t be undone.
+                    {refund > 0 && ` You'll get ${money(refund)} back.`} This can&apos;t be undone.
                   </p>
                   {confirm.orders.map((order) => <OrderToCancel key={order.orderId} order={order}/>)}
                   <button className='danger' onClick={() => decide(true)}>Yes, cancel</button>

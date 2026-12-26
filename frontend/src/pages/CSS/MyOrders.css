@@ -55,6 +55,10 @@
     color: #1f4e8c;
     background: #e3edf9;
 }
+.myorders-status.promo {
+    margin-left: 12px;
+}
+.myorders-status.promo,
 .myorders-status.refunded,
 .myorders-status.delivered {
     color: #1b6e3c;

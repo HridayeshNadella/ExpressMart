@@ -49,4 +49,8 @@ public class OrderItem {
 		return unitPrice.multiply(BigDecimal.valueOf(quantity));
 	}
 
+	BigDecimal lineTotal(PromoCode promo) {
+		return promo.apply(unitPrice).multiply(BigDecimal.valueOf(quantity));
+	}
+
 }

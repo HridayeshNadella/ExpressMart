@@ -189,6 +189,30 @@
   border: none;
 }
 
+.cartitems-promobox button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.cartitems-promocode .shop-message {
+  margin-top: 12px;
+  color: #b3261e;
+}
+
+.cartitems-promocode .shop-message.success {
+  color: #1b6e3c;
+}
+
+.cartitems-promocode .shop-message button {
+  margin-left: 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 @media (max-width: 768px) {
   .cartitem {
     padding: 0;

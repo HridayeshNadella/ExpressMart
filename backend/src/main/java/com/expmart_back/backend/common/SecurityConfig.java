@@ -47,7 +47,8 @@ class SecurityConfig {
 	private static final RequestMatcher PUBLIC = new OrRequestMatcher(
 			PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/signup"),
 			PathPatternRequestMatcher.pathPattern(HttpMethod.POST, "/api/auth/login"),
-			PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/products/**"));
+			PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/products/**"),
+			PathPatternRequestMatcher.pathPattern(HttpMethod.GET, "/api/promo-codes/check"));
 
 	@Bean
 	SecurityFilterChain security(HttpSecurity http) throws Exception {

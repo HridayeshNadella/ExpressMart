@@ -40,12 +40,15 @@ Send the token from signup or login as `Authorization: Bearer <token>` where log
 | `POST /api/cart/items` | yes | `{"product_id", "size", "quantity"}` adds to the cart. Sizes: S, M, L, XL, XXL |
 | `PUT /api/cart/items/{productId}/{size}` | yes | `{"quantity"}` sets the quantity; 0 removes it |
 | `DELETE /api/cart/items/{productId}/{size}` | yes | Removes the product in that size |
-| `POST /api/orders` | yes | Checkout: pays for the cart with demo money and turns it into an order |
+| `POST /api/orders` | yes | Checkout: pays for the cart with demo money and turns it into an order. Send `{"promo_code"}` for a discount |
+| `GET /api/promo-codes/check?code=` | | The code and its discount in percent, or "Invalid promo code" |
 | `GET /api/orders` | yes | Your orders, newest first |
 | `GET /api/orders/{id}` | yes | One of your orders |
 | `POST /api/orders/{id}/cancel` | yes | Cancels an order that hasn't shipped, and refunds it |
 
 Every account starts with $1000 of demo money. No real payments are taken.
+
+The promo codes are `EXPRESS10` (10% off) and `EXPRESS20` (20% off). To add one, add it to `order/PromoCode.java`.
 
 Errors come back as JSON, with a message to show the user in `detail`.
 
@@ -66,4 +69,4 @@ comes from the token, never from the assistant.
 ## Changing the database
 
 Tables are created by the files in `src/main/resources/db/migration`. Don't edit a file that has already
-run: add a new one, such as `V7__add_reviews.sql`.
+run: add a new one, such as `V8__add_reviews.sql`.

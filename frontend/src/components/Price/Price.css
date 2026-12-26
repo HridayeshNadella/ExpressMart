@@ -1,0 +1,9 @@
+.price-full {
+  color: var(--text-soft);
+  font-weight: 400;
+}
+
+.price-discounted {
+  color: #1b6e3c;
+  font-weight: 600;
+}

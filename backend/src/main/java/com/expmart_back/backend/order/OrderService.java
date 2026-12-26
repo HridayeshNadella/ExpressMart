@@ -24,14 +24,18 @@ class OrderService {
 	private final CartItemRepository cartItems;
 	private final UserRepository users;
 
-	/** Pays for the cart with the customer's demo money, turns it into an order and empties it. */
-	public OrderView checkout(Long userId) {
+	/**
+	 * Pays for the cart with the customer's demo money, turns it into an order and empties it. The promo code
+	 * can be null.
+	 */
+	public OrderView checkout(Long userId, String promoCode) {
+		PromoCode promo = (promoCode == null) ? null : PromoCode.find(promoCode);
 		User user = lock(userId);
 		List<CartItem> cart = cartItems.findByUserIdOrderById(userId);
 		if (cart.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your cart is empty");
 		}
-		Order order = new Order(userId, cart);
+		Order order = new Order(userId, cart, promo);
 		if (!user.canPay(order.getTotal())) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not enough demo money: this order costs $"
 					+ dollars(order.getTotal()) + " and you have $" + dollars(user.getBalance()));
@@ -72,19 +76,21 @@ class OrderService {
 	}
 
 	private static String dollars(BigDecimal amount) {
-		return amount.stripTrailingZeros().toPlainString();
+		BigDecimal shortest = amount.stripTrailingZeros();
+		return (shortest.scale() > 0 ? amount.setScale(2) : shortest).toPlainString();
 	}
 
 	private User lock(Long userId) {
 		return users.lockById(userId).orElseThrow(AuthService::accountGone);
 	}
 
-	record OrderView(Long id, OrderStatus status, BigDecimal total, BigDecimal paid, BigDecimal refunded,
-			Instant createdAt, List<ItemView> items) {
+	record OrderView(Long id, OrderStatus status, String promoCode, BigDecimal discount, BigDecimal total,
+			BigDecimal paid, BigDecimal refunded, Instant createdAt, List<ItemView> items) {
 
 		static OrderView of(Order order) {
-			return new OrderView(order.getId(), order.getStatus(), order.getTotal(), order.getPaid(),
-					order.refunded(), order.getCreatedAt(), order.getItems().stream().map(ItemView::of).toList());
+			return new OrderView(order.getId(), order.getStatus(), order.getPromoCode(), order.getDiscount(),
+					order.getTotal(), order.getPaid(), order.refunded(), order.getCreatedAt(),
+					order.getItems().stream().map(ItemView::of).toList());
 		}
 
 	}

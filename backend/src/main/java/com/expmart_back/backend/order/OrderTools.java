@@ -97,12 +97,12 @@ class OrderTools {
 	record FoundOrders(int totalFound, List<OrderInfo> orders) {
 	}
 
-	record OrderInfo(long orderId, OrderStatus status, String placedAt, BigDecimal total, BigDecimal paid,
-			BigDecimal refunded, boolean canBeCancelled,
-			List<ItemInfo> items) {
+	record OrderInfo(long orderId, OrderStatus status, String placedAt, String promoCode, BigDecimal discount,
+			BigDecimal total, BigDecimal paid, BigDecimal refunded, boolean canBeCancelled, List<ItemInfo> items) {
 
 		static OrderInfo of(OrderView order) {
-			return new OrderInfo(order.id(), order.status(), order.createdAt().toString(), order.total(),
+			return new OrderInfo(order.id(), order.status(), order.createdAt().toString(),
+					order.promoCode() == null ? "none" : order.promoCode(), order.discount(), order.total(),
 					order.paid(), order.refunded(), order.status() == OrderStatus.PLACED,
 					order.items()
 						.stream()
