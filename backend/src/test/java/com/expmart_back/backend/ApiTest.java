@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
 import org.springframework.security.oauth2.jwt.JwtClaimsSet;
@@ -64,6 +65,9 @@ class ApiTest {
 
 	@Autowired
 	JwtEncoder jwtEncoder;
+
+	@Autowired
+	JdbcTemplate jdbc;
 
 	// Products
 
@@ -299,7 +303,67 @@ class ApiTest {
 		send(get("/api/orders/" + shippedId), token).andExpect(jsonPath("$.status").value("SHIPPED"));
 	}
 
+	// Demo money
+
+	@Test
+	void everyNewAccountGetsDemoMoney() throws Exception {
+		signup("Priya", newEmail(), PASSWORD).andExpect(jsonPath("$.user.balance").value(1000.00));
+	}
+
+	@Test
+	void checkoutTakesTheMoneyAndCancellingGivesItBackOnce() throws Exception {
+		String token = newUser();
+		add(token, 1, 2);
+		add(token, 36, 1);
+		int id = id(checkout(token).andExpect(jsonPath("$.paid").value(185.00))
+			.andExpect(jsonPath("$.refunded").value(0)));
+		balance(token, 815.00);
+		send(post("/api/orders/" + id + "/cancel"), token).andExpect(jsonPath("$.refunded").value(185.00));
+		balance(token, 1000.00);
+		send(post("/api/orders/" + id + "/cancel"), token).andExpect(status().isConflict());
+		balance(token, 1000.00);
+		send(get("/api/orders/" + id), token).andExpect(jsonPath("$.refunded").value(185.00));
+	}
+
+	@Test
+	void anOrderThatCostsTooMuchChangesNothing() throws Exception {
+		String token = newUser();
+		add(token, 1, 20);
+		add(token, 2, 1);
+		checkout(token).andExpect(status().isBadRequest())
+			.andExpect(jsonPath("$.detail").value("Not enough demo money: this order costs $1085 and you have $1000"));
+		send(get("/api/cart"), token).andExpect(jsonPath("$.count").value(21));
+		send(get("/api/orders"), token).andExpect(jsonPath("$", hasSize(0)));
+		balance(token, 1000.00);
+
+		send(delete("/api/cart/items/2/M"), token);
+		checkout(token).andExpect(status().isCreated());
+		balance(token, 0);
+	}
+
+	@Test
+	void ordersFromBeforeDemoMoneyAreNotRefunded() throws Exception {
+		String token = newUser();
+		int id = order(token);
+		jdbc.update("UPDATE orders SET paid = 0 WHERE id = ?", id);
+		send(post("/api/orders/" + id + "/cancel"), token).andExpect(jsonPath("$.status").value("CANCELLED"))
+			.andExpect(jsonPath("$.refunded").value(0));
+		balance(token, 950.00);
+	}
+
 	// Several requests at the same moment
+
+	@Test
+	void cancellingManyTimesAtOnceRefundsOnce() throws Exception {
+		String token = newUser();
+		int id = order(token);
+		order(token);
+		assertThat(atTheSameTime(8,
+				() -> send(post("/api/orders/" + id + "/cancel"), token).andReturn().getResponse().getStatus()))
+			.containsOnlyOnce(200)
+			.containsOnly(200, 409);
+		balance(token, 950.00);
+	}
 
 	@Test
 	void clickingCheckoutManyTimesMakesOneOrder() throws Exception {
@@ -308,6 +372,7 @@ class ApiTest {
 		List<Integer> statuses = atTheSameTime(8, () -> checkout(token).andReturn().getResponse().getStatus());
 		assertThat(statuses).containsOnlyOnce(201).containsOnly(201, 400);
 		send(get("/api/orders"), token).andExpect(jsonPath("$", hasSize(1)));
+		balance(token, 950.00);
 	}
 
 	@Test
@@ -385,6 +450,10 @@ class ApiTest {
 
 	private ResultActions checkout(String token) throws Exception {
 		return send(post("/api/orders"), token);
+	}
+
+	private void balance(String token, double expected) throws Exception {
+		send(get("/api/auth/me"), token).andExpect(jsonPath("$.balance").value(expected));
 	}
 
 	private int order(String token) throws Exception {

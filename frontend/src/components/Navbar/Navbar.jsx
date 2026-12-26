@@ -6,7 +6,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ShopContext } from '../../Context/ShopContext';
 const Navbar = () => {
   const { pathname } = useLocation();
-  const { user, logout, getTotalCartItems } = useContext(ShopContext);
+  const { user, balance, logout, getTotalCartItems } = useContext(ShopContext);
   return (
     <div className="Navbar">
       <div className="nav-logo">
@@ -21,6 +21,7 @@ const Navbar = () => {
        {user && <li><Link style={{textDecoration:'none',color: 'inherit'}} to='/orders'>MY ORDERS</Link> {pathname==="/orders"?<hr/>:<></>}</li>}
       </ul>
       <div className="nav-login-cart">
+        {balance !== null && <p className='nav-balance' title='Demo money, not real money'>Demo money <b>${balance}</b></p>}
         {user ? <button onClick={logout}>Logout</button> : <Link to='/login'><button>Login</button></Link>}
         <Link to='/cart'><img src={cartIcon} alt=""></img></Link>
         <div className="nav-cart-count">{getTotalCartItems()}</div>

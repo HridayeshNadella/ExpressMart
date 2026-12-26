@@ -10,15 +10,16 @@ your own computer.
 
 - Browse 36 products for men, women and kids
 - Sign up and log in
-- Add products to the cart in a chosen size, and place an order
-- See past orders, and cancel the ones that haven't shipped
+- Get $1000 of demo money when you sign up
+- Add products to the cart in a chosen size, and pay for the order with demo money
+- See past orders, and cancel the ones that haven't shipped for a refund
 - Ask the **Order help** chat about your orders, in your own words
 
-This is a learning project: checkout takes no payment or delivery address.
+This is a learning project: no real money is taken, and checkout doesn't ask for a delivery address.
 
 ## The order assistant
 
-A customer can write "please cancel my jacket order". The assistant finds the order, then shows it with Yes and
+A customer can write "please cancel my denim jacket order". The assistant finds the order, then shows it with Yes and
 No buttons. Nothing is cancelled until the customer clicks Yes.
 
 ![The assistant asks before it cancels an order](docs/images/order-help.jpg)
@@ -98,7 +99,7 @@ cd assistant
 .venv\Scripts\python -m pytest
 ```
 
-There are 34 backend tests and 19 assistant tests. They need no MySQL and no AI model.
+There are 39 backend tests and 19 assistant tests. They need no MySQL and no AI model.
 
 More detail, including the full API: [backend README](backend/README.md) and
 [assistant README](assistant/README.md).

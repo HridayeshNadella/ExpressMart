@@ -33,17 +33,19 @@ Send the token from signup or login as `Authorization: Bearer <token>` where log
 |---|---|---|
 | `POST /api/auth/signup` | | `{"name", "email", "password"}` → token and user |
 | `POST /api/auth/login` | | `{"email", "password"}` → token and user |
-| `GET /api/auth/me` | yes | The logged-in user |
+| `GET /api/auth/me` | yes | The logged-in user, with their demo money in `balance` |
 | `GET /api/products` | | All products; add `?category=men`, `women` or `kid` to filter |
 | `GET /api/products/{id}` | | One product |
 | `GET /api/cart` | yes | The cart, with count and total |
 | `POST /api/cart/items` | yes | `{"product_id", "size", "quantity"}` adds to the cart. Sizes: S, M, L, XL, XXL |
 | `PUT /api/cart/items/{productId}/{size}` | yes | `{"quantity"}` sets the quantity; 0 removes it |
 | `DELETE /api/cart/items/{productId}/{size}` | yes | Removes the product in that size |
-| `POST /api/orders` | yes | Checkout: turns the cart into an order. No payment is taken |
+| `POST /api/orders` | yes | Checkout: pays for the cart with demo money and turns it into an order |
 | `GET /api/orders` | yes | Your orders, newest first |
 | `GET /api/orders/{id}` | yes | One of your orders |
-| `POST /api/orders/{id}/cancel` | yes | Cancels an order that hasn't shipped |
+| `POST /api/orders/{id}/cancel` | yes | Cancels an order that hasn't shipped, and refunds it |
+
+Every account starts with $1000 of demo money. No real payments are taken.
 
 Errors come back as JSON, with a message to show the user in `detail`.
 
@@ -64,4 +66,4 @@ comes from the token, never from the assistant.
 ## Changing the database
 
 Tables are created by the files in `src/main/resources/db/migration`. Don't edit a file that has already
-run: add a new one, such as `V4__add_reviews.sql`.
+run: add a new one, such as `V6__add_reviews.sql`.

@@ -7,7 +7,7 @@ import { productImage } from '../productImages';
 const statusNames = { PLACED: 'Placed', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
 
 const MyOrders = () => {
-  const { user, getOrders, cancelOrder, ordersVersion } = useContext(ShopContext);
+  const { user, balance, getOrders, cancelOrder, ordersVersion } = useContext(ShopContext);
   const [orders, setOrders] = useState(null); // null while loading
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(null); // id of the order we're asking "are you sure?" about
@@ -39,7 +39,10 @@ const MyOrders = () => {
   }
   return (
     <div className='myorders'>
-      <h1>My Orders</h1>
+      <div className='myorders-heading'>
+        <h1>My Orders</h1>
+        {balance !== null && <p>Your demo money: <b>${balance}</b></p>}
+      </div>
       {error && <p className='shop-message' role='alert'>{error}</p>}
       {!orders && !error && <p>Loading your orders...</p>}
       {orders?.length === 0 && <p>You have no orders yet. <Link to='/'>Start shopping</Link></p>}
@@ -48,6 +51,7 @@ const MyOrders = () => {
           <div className='myorders-top'>
             <h2>Order #{order.id}</h2>
             <span className={`myorders-status ${order.status.toLowerCase()}`}>{statusNames[order.status]}</span>
+            {order.refunded > 0 && <span className='myorders-status refunded'>Refunded ${order.refunded}</span>}
             <span className='myorders-date'>{new Date(order.created_at).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>
           </div>
           {order.items.map((item) => (
@@ -64,7 +68,7 @@ const MyOrders = () => {
             <p>Total: <b>${order.total}</b></p>
             {order.status === 'PLACED' && (asking === order.id
               ? <div className='myorders-confirm'>
-                  <span>Cancel this order?</span>
+                  <span>Cancel this order?{order.paid > 0 && ` You'll get $${order.paid} back.`}</span>
                   <button className='danger' onClick={() => cancel(order.id)} disabled={cancelling}>Yes, cancel it</button>
                   <button onClick={() => setAsking(null)} disabled={cancelling}>Keep it</button>
                 </div>

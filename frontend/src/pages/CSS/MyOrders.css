@@ -8,7 +8,17 @@
     flex-direction: column;
     gap: 24px;
 }
-.myorders > h1 {
+.myorders-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 24px;
+}
+.myorders-heading b {
+    color: #1b6e3c;
+}
+.myorders-heading h1 {
     font-size: clamp(28px, 3vw, 40px);
     font-weight: 600;
 }
@@ -45,6 +55,7 @@
     color: #1f4e8c;
     background: #e3edf9;
 }
+.myorders-status.refunded,
 .myorders-status.delivered {
     color: #1b6e3c;
     background: #e0f2e6;

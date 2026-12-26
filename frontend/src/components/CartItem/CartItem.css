@@ -43,14 +43,40 @@
 }
 
 .cartitem-quantity {
-  width: 40px;
-  height: 26px;
-  text-align: center;
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
   border: 1px solid #ccc;
   background-color: #fff;
   border-radius: 4px;
-  font-size: 13px;
-  cursor: default;
+  overflow: hidden;
+}
+
+.cartitem-quantity span {
+  min-width: 30px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.cartitem-quantity button {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.cartitem-quantity button:hover:not(:disabled) {
+  background: #e6e6e6;
+}
+
+.cartitem-quantity button:disabled {
+  color: #b5b5b5;
+  cursor: not-allowed;
 }
 
 .cartitem-remove-icon {
@@ -94,6 +120,11 @@
   display: flex;
   justify-content: space-between;
   padding: 10px 0;
+}
+
+.cartitems-balance {
+  color: #1b6e3c;
+  font-weight: 600;
 }
 
 .cartitems-total button {

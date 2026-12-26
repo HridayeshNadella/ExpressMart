@@ -38,6 +38,8 @@ public class Order {
 	@Setter
 	private OrderStatus status;
 	private BigDecimal total;
+	/** Taken from the customer's demo money. 0 for orders placed before demo money existed. */
+	private BigDecimal paid;
 	private Instant createdAt;
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
 	@OrderBy("id")
@@ -49,6 +51,11 @@ public class Order {
 		this.createdAt = Instant.now();
 		cart.forEach((item) -> this.items.add(new OrderItem(this, item)));
 		this.total = this.items.stream().map(OrderItem::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add);
+		this.paid = this.total;
+	}
+
+	BigDecimal refunded() {
+		return status == OrderStatus.CANCELLED ? paid : BigDecimal.ZERO;
 	}
 
 }

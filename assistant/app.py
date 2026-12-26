@@ -85,6 +85,7 @@ class Answer(BaseModel):
     reply: str
     confirm: dict | None = None  # {"id", "orders"}: show Yes and No buttons
     cancelled: list[int] = []  # orders that really were cancelled just now
+    refunded: float = 0  # what the customer got back for them
 
 
 class Conversation:
@@ -115,20 +116,21 @@ class Conversation:
             failed = True
         after = await self.graph.aget_state(self.config)
         messages = after.values.get("messages", [])[seen:]
-        cancelled = [
-            message.artifact["structured_content"]["orderId"]
+        orders = [
+            message.artifact["structured_content"]
             for message in messages
             if isinstance(message, ToolMessage) and message.name == "cancel_order" and message.status == "success"
         ]
+        changes = {"cancelled": [order["orderId"] for order in orders], "refunded": sum(order["refunded"] for order in orders)}
         if failed:
-            if cancelled:  # the order is cancelled, only the model's words about it are missing
-                return Answer(reply="", cancelled=cancelled)
+            if orders:  # the order is cancelled, only the model's words about it are missing
+                return Answer(reply="", **changes)
             raise HTTPException(503, "The assistant isn't available right now. Please try again in a moment.")
         if after.interrupts:
             question = after.interrupts[0]
-            return Answer(reply="", confirm={"id": question.id, **question.value}, cancelled=cancelled)
+            return Answer(reply="", confirm={"id": question.id, **question.value}, **changes)
         reply = messages[-1].text.strip()
-        return Answer(reply=reply or "Sorry, I didn't get that. Could you say it another way?", cancelled=cancelled)
+        return Answer(reply=reply or "Sorry, I didn't get that. Could you say it another way?", **changes)
 
 
 async def open_conversation(customer, conversation_id):

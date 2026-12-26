@@ -2,11 +2,11 @@ import React, { useRef, useState } from 'react';
 import './CartItem.css';
 import { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { ShopContext } from '../../Context/ShopContext';
+import { MAX_QUANTITY, ShopContext } from '../../Context/ShopContext';
 import remove_icon from '../../assets/cart_cross_icon.png';
 
 const CartItem = () => {
-  const { getProducts, cartItems, cartError, removeFromCart, checkout, user, getTotalCartAmount, getTotalCartItems } = useContext(ShopContext);
+  const { getProducts, cartItems, cartError, changeQuantity, removeFromCart, checkout, user, balance, getTotalCartAmount, getTotalCartItems } = useContext(ShopContext);
   const navigate = useNavigate();
   const [message, setMessage] = useState(null); // { text, success }
   const ordering = useRef(false); // stops a double click from ordering twice
@@ -16,6 +16,11 @@ const CartItem = () => {
   const remove = (id, size) => {
     setMessage(null);
     removeFromCart(id, size).catch(showError);
+  };
+
+  const change = (id, size, amount) => {
+    setMessage(null);
+    changeQuantity(id, size, amount).catch(showError);
   };
 
   const placeOrder = async () => {
@@ -29,7 +34,7 @@ const CartItem = () => {
     ordering.current = true;
     try {
       const order = await checkout();
-      setMessage({ text: `Thank you! Order #${order.id} is placed. Total: $${order.total}`, success: true });
+      setMessage({ text: `Thank you! Order #${order.id} is placed. You paid $${order.paid} with demo money.`, success: true });
     } catch (error) {
       showError(error);
     } finally {
@@ -56,12 +61,16 @@ const CartItem = () => {
               <img src={e.image} alt="" className='cartitem-product-image' />
               <p className='cartitem-name'>{e.name}<span className='cartitem-size'>Size: {size}</span></p>
               <p>${e.new_price}</p>
-              <button className='cartitem-quantity'>{quantity}</button>
+              <div className='cartitem-quantity' role='group' aria-label={`Quantity of ${e.name}, size ${size}`}>
+                <button aria-label='One less' disabled={quantity <= 1} onClick={() => change(e.id, size, -1)}>−</button>
+                <span aria-live='polite'>{quantity}</span>
+                <button aria-label='One more' disabled={quantity >= MAX_QUANTITY} onClick={() => change(e.id, size, 1)}>+</button>
+              </div>
               <p>${quantity * e.new_price}</p>
               <img
                 className='cartitem-remove-icon'
                 src={remove_icon}
-                alt=""
+                alt='Remove from cart'
                 onClick={() => remove(e.id, size)}
               />
             </div>
@@ -87,6 +96,15 @@ const CartItem = () => {
               <h3>Total</h3>
               <h3>${getTotalCartAmount()}</h3>
             </div>
+            {balance !== null && (
+              <>
+                <hr />
+                <div className="cartitems-total-items">
+                  <p>Your demo money</p>
+                  <p className='cartitems-balance'>${balance}</p>
+                </div>
+              </>
+            )}
           </div>
           <button onClick={placeOrder}>PROCEED TO CHECKOUT</button>
           {(message || cartError) && (

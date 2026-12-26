@@ -7,6 +7,7 @@ import java.util.List;
 import com.expmart_back.backend.cart.CartItem;
 import com.expmart_back.backend.cart.CartItemRepository;
 import com.expmart_back.backend.user.AuthService;
+import com.expmart_back.backend.user.User;
 import com.expmart_back.backend.user.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,14 +24,20 @@ class OrderService {
 	private final CartItemRepository cartItems;
 	private final UserRepository users;
 
-	/** Turns the cart into an order and empties the cart. No payment is taken. */
+	/** Pays for the cart with the customer's demo money, turns it into an order and empties it. */
 	public OrderView checkout(Long userId) {
-		lock(userId);
+		User user = lock(userId);
 		List<CartItem> cart = cartItems.findByUserIdOrderById(userId);
 		if (cart.isEmpty()) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Your cart is empty");
 		}
-		Order order = orders.save(new Order(userId, cart));
+		Order order = new Order(userId, cart);
+		if (!user.canPay(order.getTotal())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Not enough demo money: this order costs $"
+					+ dollars(order.getTotal()) + " and you have $" + dollars(user.getBalance()));
+		}
+		user.pay(order.getTotal());
+		orders.save(order);
 		cartItems.deleteAll(cart);
 		return OrderView.of(order);
 	}
@@ -45,14 +52,16 @@ class OrderService {
 		return OrderView.of(find(userId, orderId));
 	}
 
+	/** Cancels the order and gives back what was paid for it. */
 	public OrderView cancel(Long userId, Long orderId) {
-		lock(userId);
+		User user = lock(userId);
 		Order order = find(userId, orderId);
 		if (order.getStatus() != OrderStatus.PLACED) {
 			throw new ResponseStatusException(HttpStatus.CONFLICT,
 					"This order can't be cancelled: it is already " + order.getStatus().name().toLowerCase());
 		}
 		order.setStatus(OrderStatus.CANCELLED);
+		user.refund(order.getPaid());
 		return OrderView.of(order);
 	}
 
@@ -62,15 +71,20 @@ class OrderService {
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Order not found"));
 	}
 
-	private void lock(Long userId) {
-		users.lockById(userId).orElseThrow(AuthService::accountGone);
+	private static String dollars(BigDecimal amount) {
+		return amount.stripTrailingZeros().toPlainString();
 	}
 
-	record OrderView(Long id, OrderStatus status, BigDecimal total, Instant createdAt, List<ItemView> items) {
+	private User lock(Long userId) {
+		return users.lockById(userId).orElseThrow(AuthService::accountGone);
+	}
+
+	record OrderView(Long id, OrderStatus status, BigDecimal total, BigDecimal paid, BigDecimal refunded,
+			Instant createdAt, List<ItemView> items) {
 
 		static OrderView of(Order order) {
-			return new OrderView(order.getId(), order.getStatus(), order.getTotal(), order.getCreatedAt(),
-					order.getItems().stream().map(ItemView::of).toList());
+			return new OrderView(order.getId(), order.getStatus(), order.getTotal(), order.getPaid(),
+					order.refunded(), order.getCreatedAt(), order.getItems().stream().map(ItemView::of).toList());
 		}
 
 	}

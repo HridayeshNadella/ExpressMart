@@ -85,7 +85,7 @@ class OrderToolsTest {
 	@Test
 	void ordersCanBeFilteredByStatusAndProduct() {
 		String token = newUser();
-		int blouse = order(token, 1, "S");
+		int blouse = order(token, 9, "S");
 		int jacket = order(token, 14, "XL");
 		setStatus(jacket, OrderStatus.SHIPPED);
 		McpSyncClient client = connect(token);
@@ -98,7 +98,8 @@ class OrderToolsTest {
 	void onlyTheLatestTwentyAreListedButAllAreCounted() {
 		String token = newUser();
 		for (int i = 0; i < 21; i++) {
-			order(token, 1, "M");
+			// Cancelled again right away, so the demo money lasts.
+			post("/api/orders/" + order(token, 1, "M") + "/cancel", token, Map.of());
 		}
 		Map<String, Object> found = data(call(connect(token), "find_orders", Map.of()));
 		assertThat(found).containsEntry("totalFound", 21);
@@ -130,7 +131,8 @@ class OrderToolsTest {
 		int id = order(token, 1, "M");
 		McpSyncClient client = connect(token);
 		assertThat(data(call(client, "cancel_order", Map.of("orderId", id)))).containsEntry("status", "CANCELLED")
-			.containsEntry("canBeCancelled", false);
+			.containsEntry("canBeCancelled", false)
+			.containsEntry("refunded", 50.0);
 		assertThat(status(id)).isEqualTo(OrderStatus.CANCELLED);
 		assertThat(error(call(client, "cancel_order", Map.of("orderId", id)))).contains("already cancelled");
 

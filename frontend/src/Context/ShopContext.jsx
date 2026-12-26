@@ -4,7 +4,7 @@ import { productImage } from "../productImages";
 
 export const ShopContext = createContext(null);
 
-const MAX_QUANTITY = 99;
+export const MAX_QUANTITY = 99;
 
 const read = (key) => {
     try {
@@ -28,6 +28,7 @@ const ShopContextProvider = (props) => {
     const [session, setSession] = useState(() => read("session")); // { token, user } or null
     const [cartItems, setCartItems] = useState(() => (read("session") ? [] : readGuestCart()));
     const [cartError, setCartError] = useState("");
+    const [balance, setBalance] = useState(null); // demo money, null until it is loaded
     const [ordersVersion, setOrdersVersion] = useState(0); // goes up when the assistant changes an order
     const token = session?.token;
     const currentToken = useRef(token);
@@ -50,6 +51,7 @@ const ShopContextProvider = (props) => {
         setSession(next);
         setCartItems(next ? [] : readGuestCart());
         setCartError("");
+        setBalance(null);
     }, []);
 
     // For requests that need a login. If the login has expired, the shopper is logged out.
@@ -85,6 +87,19 @@ const ShopContextProvider = (props) => {
     useEffect(() => {
         if (token) changeCart("/api/cart", {}).catch((error) => setCartError(error.message));
     }, [token, changeCart]);
+
+    const loadBalance = useCallback(async () => {
+        try {
+            const { balance } = await request("/api/auth/me");
+            if (currentToken.current === token) setBalance(balance);
+        } catch {
+            // The balance is only shown; the backend checks the money itself. It loads again after the next change.
+        }
+    }, [token, request]);
+
+    useEffect(() => {
+        if (token) loadBalance();
+    }, [token, loadBalance, ordersVersion]);
 
     // Signing up or logging in also moves the browser's cart into the account.
     const startSession = async (path, details) => {
@@ -128,23 +143,42 @@ const ShopContextProvider = (props) => {
             });
         } else changeGuestQuantity(productId, size, 1);
     };
-    // Takes one away, like the remove icon always did.
-    const removeFromCart = async (productId, size) => {
+    // For the - and + buttons in the cart. It stays between 1 and the maximum: removing is a separate button.
+    const changeQuantity = async (productId, size, change) => {
+        const next = (cart) => {
+            const quantity = (findItem(cart, productId, size)?.quantity || 0) + change;
+            return Math.min(MAX_QUANTITY, Math.max(1, quantity));
+        };
         if (token) {
             await changeCart(`/api/cart/items/${productId}/${size}`, {
-                method: "PUT",
-                body: () => ({ quantity: Math.max(0, (findItem(latestCart.current, productId, size)?.quantity || 0) - 1) }),
+                method: "PUT", body: () => ({ quantity: next(latestCart.current) }),
             });
-        } else changeGuestQuantity(productId, size, -1);
+        } else {
+            const cart = readGuestCart();
+            changeGuestQuantity(productId, size, next(cart) - (findItem(cart, productId, size)?.quantity || 0));
+        }
     };
-    const checkout = () => cartRequest("/api/orders", { method: "POST" }, () => []);
+    // Takes the product out of the cart, whatever the quantity.
+    const removeFromCart = async (productId, size) => {
+        if (token) await changeCart(`/api/cart/items/${productId}/${size}`, { method: "DELETE" });
+        else changeGuestQuantity(productId, size, -(findItem(readGuestCart(), productId, size)?.quantity || 0));
+    };
+    const checkout = async () => {
+        const order = await cartRequest("/api/orders", { method: "POST" }, () => []);
+        loadBalance();
+        return order;
+    };
     const getOrders = useCallback(() => request("/api/orders"), [request]);
     const askAssistant = async (path, body) => {
         const answer = await request(path, { method: "POST", body, url: ASSISTANT_URL });
         if (answer.cancelled.length > 0) setOrdersVersion((version) => version + 1);
         return answer;
     };
-    const cancelOrder = (id) => request(`/api/orders/${id}/cancel`, { method: "POST" });
+    const cancelOrder = async (id) => {
+        const order = await request(`/api/orders/${id}/cancel`, { method: "POST" });
+        loadBalance();
+        return order;
+    };
 
     const getProducts = (ids) => ids.map((id) => all_product.find((product) => product.id === id)).filter(Boolean);
     const getTotalCartAmount = () => {
@@ -156,8 +190,8 @@ const ShopContextProvider = (props) => {
 
     const contextValue = {
         all_product, productsStatus, getProducts,
-        user: session?.user, signup, login, logout,
-        cartItems, cartError, addToCart, removeFromCart, checkout, getTotalCartAmount, getTotalCartItems,
+        user: session?.user, balance, signup, login, logout,
+        cartItems, cartError, addToCart, changeQuantity, removeFromCart, checkout, getTotalCartAmount, getTotalCartItems,
         getOrders, cancelOrder, ordersVersion, askAssistant,
     };
     return (

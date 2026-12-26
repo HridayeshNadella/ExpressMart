@@ -40,6 +40,7 @@ const ChatBox = () => {
       const answer = await askAssistant(path, { conversation_id: conversationId, ...body });
       // This comes from the shop itself, so it is right even if the assistant words it badly.
       say(...answer.cancelled.map((id) => ({ from: 'shop', text: `Order #${id} is cancelled.` })));
+      if (answer.refunded > 0) say({ from: 'shop', text: `$${answer.refunded} is back in your demo money.` });
       if (answer.reply) say({ from: 'assistant', text: answer.reply });
       setConfirm(answer.confirm);
     } catch (error) {
@@ -63,6 +64,8 @@ const ChatBox = () => {
     else send('/chat', { message }, message);
   };
 
+  const refund = confirm?.orders.reduce((sum, order) => sum + (order.paid || 0), 0);
+
   if (!open) {
     return <button className='chatbox-open' onClick={() => setOpen(true)}>Order help</button>;
   }
@@ -81,7 +84,10 @@ const ChatBox = () => {
               {messages.map((message, i) => <p key={i} className={`chatbox-message ${message.from}`}>{message.text}</p>)}
               {confirm && (
                 <div className='chatbox-confirm'>
-                  <p>{confirm.orders.length === 1 ? 'Cancel this order?' : 'Cancel these orders?'} This can&apos;t be undone.</p>
+                  <p>
+                    {confirm.orders.length === 1 ? 'Cancel this order?' : 'Cancel these orders?'}
+                    {refund > 0 && ` You'll get $${refund} back.`} This can&apos;t be undone.
+                  </p>
                   {confirm.orders.map((order) => <OrderToCancel key={order.orderId} order={order}/>)}
                   <button className='danger' onClick={() => decide(true)}>Yes, cancel</button>
                   <button onClick={() => decide(false)}>No, keep</button>

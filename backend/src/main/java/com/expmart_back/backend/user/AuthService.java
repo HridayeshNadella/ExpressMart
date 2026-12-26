@@ -1,5 +1,6 @@
 package com.expmart_back.backend.user;
 
+import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 
@@ -77,10 +78,10 @@ public class AuthService {
 	public record Session(String token, UserView user) {
 	}
 
-	public record UserView(Long id, String name, String email) {
+	public record UserView(Long id, String name, String email, BigDecimal balance) {
 
 		static UserView of(User user) {
-			return new UserView(user.getId(), user.getName(), user.getEmail());
+			return new UserView(user.getId(), user.getName(), user.getEmail(), user.getBalance());
 		}
 
 	}

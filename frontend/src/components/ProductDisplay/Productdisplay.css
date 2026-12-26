@@ -95,6 +95,32 @@
     background: var(--accent-dark);
 }
 
+.productdisplay-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+}
+
+.productdisplay-right .productdisplay-add:disabled {
+    background: var(--accent-dark);
+    opacity: 0.75;
+    cursor: wait;
+}
+
+.productdisplay-spinner {
+    width: 16px;
+    height: 16px;
+    border: 2px solid rgba(255, 255, 255, 0.45);
+    border-top-color: white;
+    border-radius: 50%;
+    animation: productdisplay-spin 0.7s linear infinite;
+}
+
+@keyframes productdisplay-spin {
+    to { transform: rotate(360deg); }
+}
+
 .productdisplay-right .productdisplay-right-size-select button {
     width: auto;
     padding: 14px 20px;

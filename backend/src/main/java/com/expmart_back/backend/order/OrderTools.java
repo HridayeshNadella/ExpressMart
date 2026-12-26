@@ -64,7 +64,7 @@ class OrderTools {
 
 	@McpTool(name = "cancel_order", title = "Cancel an order", generateOutputSchema = true,
 			description = "Cancels one of the logged-in customer's own orders. Only works while the order's status is "
-					+ "PLACED, and can't be undone. Use it only when the customer asks to cancel an order.",
+					+ "PLACED, and can't be undone. What the customer paid is refunded automatically. Use it only when the customer asks to cancel an order.",
 			annotations = @McpAnnotations(readOnlyHint = false, destructiveHint = true, idempotentHint = false,
 					openWorldHint = false))
 	OrderInfo cancelOrder(@McpToolParam(description = "The order number, such as 12") long orderId) {
@@ -97,12 +97,13 @@ class OrderTools {
 	record FoundOrders(int totalFound, List<OrderInfo> orders) {
 	}
 
-	record OrderInfo(long orderId, OrderStatus status, String placedAt, BigDecimal total, boolean canBeCancelled,
+	record OrderInfo(long orderId, OrderStatus status, String placedAt, BigDecimal total, BigDecimal paid,
+			BigDecimal refunded, boolean canBeCancelled,
 			List<ItemInfo> items) {
 
 		static OrderInfo of(OrderView order) {
 			return new OrderInfo(order.id(), order.status(), order.createdAt().toString(), order.total(),
-					order.status() == OrderStatus.PLACED,
+					order.paid(), order.refunded(), order.status() == OrderStatus.PLACED,
 					order.items()
 						.stream()
 						.map((item) -> new ItemInfo(item.productName(), item.size() == null ? "not recorded" : item.size(),

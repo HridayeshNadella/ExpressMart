@@ -61,7 +61,8 @@ class Shop:
         if order_id not in self.status:
             raise ToolException("Order not found")
         status = self.status[order_id]
-        return {"orderId": order_id, "status": status, "total": 85.0, "canBeCancelled": status == "PLACED", "items": []}
+        return {"orderId": order_id, "status": status, "total": 85.0, "paid": 85.0,
+                "refunded": 85.0 if status == "CANCELLED" else 0, "canBeCancelled": status == "PLACED", "items": []}
 
     def tools(self):
         def get_order(orderId: int):
@@ -140,7 +141,7 @@ def last_tool_results(model):
 
 def test_looks_up_an_order_and_answers(chat, model):
     model.script += [calls(("get_order", {"orderId": 7})), says("It hasn't shipped yet.")]
-    assert chat.ask("Where is order 7?").json() == {"reply": "It hasn't shipped yet.", "confirm": None, "cancelled": []}
+    assert chat.ask("Where is order 7?").json() == {"reply": "It hasn't shipped yet.", "confirm": None, "cancelled": [], "refunded": 0}
     assert "PLACED" in last_tool_results(model)[0].text
     assert isinstance(model.seen[0][1][0], SystemMessage)
 
@@ -157,7 +158,9 @@ def test_cancels_only_after_yes(chat, model, shop):
     question = chat.ask("Cancel order 7").json()
     assert [order["orderId"] for order in question["confirm"]["orders"]] == [7]
     assert shop.status[7] == "PLACED"
-    assert chat.decide(question, True).json() == {"reply": "Order 7 is cancelled.", "confirm": None, "cancelled": [7]}
+    assert question["refunded"] == 0
+    answer = chat.decide(question, True).json()
+    assert answer == {"reply": "Order 7 is cancelled.", "confirm": None, "cancelled": [7], "refunded": 85}
     assert shop.status[7] == "CANCELLED"
 
 
@@ -258,8 +261,9 @@ def test_a_cancelled_order_is_reported_even_if_the_model_then_fails(chat, model,
     model.script += [calls(("cancel_order", {"orderId": 7})), ConnectionError("no ollama"), says("Yes, it is.")]
     answer = chat.decide(chat.ask().json(), True)
     assert (answer.status_code, answer.json()["cancelled"]) == (200, [7])
+    assert answer.json()["refunded"] == 85
     assert shop.status[7] == "CANCELLED"
-    assert chat.ask("Is it cancelled?").json() == {"reply": "Yes, it is.", "confirm": None, "cancelled": []}
+    assert chat.ask("Is it cancelled?").json() == {"reply": "Yes, it is.", "confirm": None, "cancelled": [], "refunded": 0}
 
 
 def test_bad_requests(http, chat):
