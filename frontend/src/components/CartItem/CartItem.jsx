@@ -3,13 +3,14 @@ import './CartItem.css';
 import { useContext } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MAX_QUANTITY, ShopContext } from '../../Context/ShopContext';
+import Countdown from '../Countdown/Countdown';
 import Price from '../Price/Price';
 import { money } from '../../money';
 import remove_icon from '../../assets/cart_cross_icon.png';
 
 const CartItem = () => {
   const { getProducts, cartItems, cartError, changeQuantity, removeFromCart, checkout, user, balance, getTotalCartAmount, getTotalCartItems,
-    promo, applyPromo, removePromo, withPromo, getDiscountedCartAmount } = useContext(ShopContext);
+    promo, expiredPromo, applyPromo, removePromo, withPromo, getDiscountedCartAmount } = useContext(ShopContext);
   const navigate = useNavigate();
   const [message, setMessage] = useState(null); // { text, success }
   const [code, setCode] = useState('');
@@ -158,9 +159,13 @@ const CartItem = () => {
           </form>
           {promoError && <p className='shop-message' role='alert'>{promoError}</p>}
           {promo && (
-            <p className='shop-message success' role='status'>
-              {promo.code} applied: {promo.percent}% off <button onClick={removePromo}>Remove</button>
+            <p className='shop-message success'>
+              <span role='status'>{promo.code} applied: {promo.percent}% off</span>
+              {' '}· <Countdown until={promo.expiresAt}/> left <button onClick={removePromo}>Remove</button>
             </p>
+          )}
+          {expiredPromo && !promoError && (
+            <p className='shop-message' role='status'>{expiredPromo} has expired. Type it again to use it.</p>
           )}
         </div>
       </div>

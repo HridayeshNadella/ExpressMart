@@ -5,6 +5,7 @@ import { productImage } from "../productImages";
 export const ShopContext = createContext(null);
 
 export const MAX_QUANTITY = 99;
+const PROMO_MS = 30 * 60 * 1000; // how long a promo code stays in use without an order
 
 const read = (key) => {
     try {
@@ -29,7 +30,9 @@ const ShopContextProvider = (props) => {
     const [cartItems, setCartItems] = useState(() => (read("session") ? [] : readGuestCart()));
     const [cartError, setCartError] = useState("");
     const [balance, setBalance] = useState(null); // demo money, null until it is loaded
-    const [promo, setPromo] = useState(null); // the promo code in use: { code, percent } or null
+    // The promo code in use: { code, percent, expiresAt } or null. It is saved, so a refresh doesn't lose it.
+    const [promo, setPromo] = useState(() => read("promo"));
+    const [expiredPromo, setExpiredPromo] = useState(""); // the code that just ran out of time
     const [ordersVersion, setOrdersVersion] = useState(0); // goes up when the assistant changes an order
     const token = session?.token;
     const currentToken = useRef(token);
@@ -43,6 +46,36 @@ const ShopContextProvider = (props) => {
                 setProductsStatus("ready");
             })
             .catch(() => setProductsStatus("failed"));
+    }, []);
+
+    const changePromo = useCallback((next) => {
+        if (next) save("promo", next);
+        else localStorage.removeItem("promo");
+        setPromo(next);
+        setExpiredPromo("");
+    }, []);
+
+    // Takes the promo code away when its time is up. Looking at the clock every second also works after the
+    // computer has been asleep.
+    useEffect(() => {
+        if (!promo) return;
+        const check = () => {
+            if (promo.expiresAt > Date.now()) return;
+            changePromo(null);
+            setExpiredPromo(promo.code);
+        };
+        check();
+        const timer = setInterval(check, 1000);
+        return () => clearInterval(timer);
+    }, [promo, changePromo]);
+
+    // Applying, removing or using the code in one browser tab changes the others too.
+    useEffect(() => {
+        const update = (event) => {
+            if (event.key === "promo") setPromo(read("promo"));
+        };
+        window.addEventListener("storage", update);
+        return () => window.removeEventListener("storage", update);
     }, []);
 
     const changeSession = useCallback((next) => {
@@ -124,7 +157,7 @@ const ShopContextProvider = (props) => {
     const login = (details) => startSession("/api/auth/login", details);
     const logout = () => {
         changeSession(null);
-        setPromo(null);
+        changePromo(null);
     };
 
     const changeGuestQuantity = (productId, size, change) => {
@@ -168,15 +201,23 @@ const ShopContextProvider = (props) => {
         else changeGuestQuantity(productId, size, -(findItem(readGuestCart(), productId, size)?.quantity || 0));
     };
     const checkout = async () => {
+        if (promo && promo.expiresAt <= Date.now()) {
+            changePromo(null);
+            setExpiredPromo(promo.code);
+            throw new ApiError("Your promo code has expired, so the total has changed. Please check it and try again.", 400);
+        }
         const order = await cartRequest("/api/orders", {
             method: "POST", body: () => promo && { promo_code: promo.code },
         }, () => []);
-        setPromo(null);
+        changePromo(null);
         loadBalance();
         return order;
     };
-    const applyPromo = async (code) => setPromo(await api(`/api/promo-codes/check?code=${encodeURIComponent(code)}`));
-    const removePromo = () => setPromo(null);
+    const applyPromo = async (code) => {
+        const found = await api(`/api/promo-codes/check?code=${encodeURIComponent(code)}`);
+        changePromo({ ...found, expiresAt: Date.now() + PROMO_MS });
+    };
+    const removePromo = () => changePromo(null);
     const getOrders = useCallback(() => request("/api/orders"), [request]);
     const getInvoice = (id) => request(`/api/orders/${id}/invoice`, { file: true });
     const askAssistant = async (path, body) => {
@@ -206,7 +247,7 @@ const ShopContextProvider = (props) => {
         all_product, productsStatus, getProducts,
         user: session?.user, balance, signup, login, logout,
         cartItems, cartError, addToCart, changeQuantity, removeFromCart, checkout, getTotalCartAmount, getTotalCartItems,
-        promo, applyPromo, removePromo, withPromo, getDiscountedCartAmount,
+        promo, expiredPromo, applyPromo, removePromo, withPromo, getDiscountedCartAmount,
         getOrders, getInvoice, cancelOrder, ordersVersion, askAssistant,
     };
     return (
