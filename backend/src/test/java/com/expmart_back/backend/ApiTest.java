@@ -1,5 +1,7 @@
 package com.expmart_back.backend;
 
+import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -9,12 +11,16 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.expmart_back.backend.order.Order;
 import com.expmart_back.backend.order.OrderRepository;
 import com.expmart_back.backend.order.OrderStatus;
+import com.expmart_back.backend.order.ShippingJob;
 import com.expmart_back.backend.user.UserRepository;
 import com.jayway.jsonpath.JsonPath;
+import com.lowagie.text.pdf.PdfReader;
+import com.lowagie.text.pdf.parser.PdfTextExtractor;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +43,8 @@ import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.notNullValue;
+import static org.hamcrest.Matchers.nullValue;
 import static org.hamcrest.Matchers.startsWith;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -69,6 +77,9 @@ class ApiTest {
 
 	@Autowired
 	JdbcTemplate jdbc;
+
+	@Autowired
+	ShippingJob shipping;
 
 	// Products
 
@@ -409,6 +420,109 @@ class ApiTest {
 		balance(token, 0);
 	}
 
+	// Shipping
+
+	@Test
+	void ordersShipAndArriveByThemselves() throws Exception {
+		String token = newUser();
+		int id = order(token);
+		shipping.moveOrders();
+		send(get("/api/orders/" + id), token).andExpect(jsonPath("$.status").value("PLACED"))
+			.andExpect(jsonPath("$.shipped_at").isEmpty());
+
+		longAgo("created_at", id);
+		shipping.moveOrders();
+		shipping.moveOrders();
+		send(get("/api/orders/" + id), token).andExpect(jsonPath("$.status").value("SHIPPED"))
+			.andExpect(jsonPath("$.shipped_at").isNotEmpty())
+			.andExpect(jsonPath("$.delivered_at").isEmpty());
+		send(post("/api/orders/" + id + "/cancel"), token).andExpect(status().isConflict());
+
+		longAgo("shipped_at", id);
+		shipping.moveOrders();
+		send(get("/api/orders/" + id), token).andExpect(jsonPath("$.status").value("DELIVERED"))
+			.andExpect(jsonPath("$.delivered_at").isNotEmpty());
+		balance(token, 950.00);
+	}
+
+	@Test
+	void aCancelledOrderNeverShips() throws Exception {
+		String token = newUser();
+		int id = order(token);
+		send(post("/api/orders/" + id + "/cancel"), token).andExpect(status().isOk());
+		longAgo("created_at", id);
+		shipping.moveOrders();
+		send(get("/api/orders/" + id), token).andExpect(jsonPath("$.status").value("CANCELLED"));
+	}
+
+	@Test
+	void anOrderIsEitherShippedOrCancelledNeverBoth() throws Exception {
+		String token = newUser();
+		for (int i = 0; i < 15; i++) {
+			int id = order(token);
+			longAgo("created_at", id);
+			double before = JsonPath.read(send(get("/api/auth/me"), token).andReturn().getResponse().getContentAsString(),
+					"$.balance");
+			AtomicInteger turn = new AtomicInteger();
+			List<Integer> results = atTheSameTime(4, () -> {
+				if (turn.getAndIncrement() % 2 == 0) {
+					shipping.moveOrders();
+					return 0;
+				}
+				return send(post("/api/orders/" + id + "/cancel"), token).andReturn().getResponse().getStatus();
+			});
+			boolean cancelled = results.contains(200);
+			send(get("/api/orders/" + id), token)
+				.andExpect(jsonPath("$.status").value(cancelled ? "CANCELLED" : "SHIPPED"))
+				.andExpect(jsonPath("$.shipped_at").value(cancelled ? nullValue() : notNullValue()));
+			balance(token, cancelled ? before + 50 : before);
+		}
+	}
+
+	// Invoices
+
+	@Test
+	void theInvoiceIsMadeInTheBackgroundAfterCheckout() throws Exception {
+		String token = newUser();
+		add(token, 1, "XL", 2);
+		int id = id(checkout(token, "EXPRESS10").andExpect(status().isCreated()));
+		for (int i = 0; i < 100 && savedInvoices(id) == 0; i++) {
+			Thread.sleep(50);
+		}
+		assertThat(savedInvoices(id)).isEqualTo(1);
+
+		byte[] pdf = send(get("/api/orders/" + id + "/invoice"), token).andExpect(status().isOk())
+			.andExpect(content().contentType(MediaType.APPLICATION_PDF))
+			.andExpect(header().string("Content-Disposition", containsString("expressmart-invoice-" + id + ".pdf")))
+			.andReturn()
+			.getResponse()
+			.getContentAsByteArray();
+		assertThat(new PdfTextExtractor(new PdfReader(pdf)).getTextFromPage(1)).contains("order #" + id,
+				"Navy Faux Fur Zip-Up Jacket", "XL", "$100.00", "EXPRESS10", "-$10.00", "$90.00");
+	}
+
+	@Test
+	void anInvoiceThatIsMissingIsMadeWhenAskedFor() throws Exception {
+		String token = newUser();
+		int id = order(token);
+		for (int i = 0; i < 100 && savedInvoices(id) == 0; i++) {
+			Thread.sleep(50);
+		}
+		jdbc.update("DELETE FROM invoices WHERE order_id = ?", id);
+		assertThat(atTheSameTime(6,
+				() -> send(get("/api/orders/" + id + "/invoice"), token).andReturn().getResponse().getStatus()))
+			.containsOnly(200);
+		assertThat(savedInvoices(id)).isEqualTo(1);
+	}
+
+	@Test
+	void invoicesOfOthersCannotBeSeen() throws Exception {
+		int id = order(newUser());
+		send(get("/api/orders/" + id + "/invoice"), newUser()).andExpect(status().isNotFound())
+			.andExpect(jsonPath("$.detail").value("Order not found"));
+		mvc.perform(get("/api/orders/" + id + "/invoice")).andExpect(status().isUnauthorized());
+	}
+
 	// Several requests at the same moment
 
 	@Test
@@ -525,6 +639,15 @@ class ApiTest {
 	private int order(String token) throws Exception {
 		add(token, 1, 1);
 		return id(checkout(token).andExpect(status().isCreated()));
+	}
+
+	private void longAgo(String column, int orderId) {
+		jdbc.update("UPDATE orders SET " + column + " = ? WHERE id = ?",
+				Timestamp.from(Instant.now().minus(Duration.ofDays(2))), orderId);
+	}
+
+	private int savedInvoices(int orderId) {
+		return jdbc.queryForObject("SELECT COUNT(*) FROM invoices WHERE order_id = ?", Integer.class, orderId);
 	}
 
 	private ResultActions send(MockHttpServletRequestBuilder request, String token) throws Exception {

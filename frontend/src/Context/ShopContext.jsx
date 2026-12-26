@@ -178,6 +178,7 @@ const ShopContextProvider = (props) => {
     const applyPromo = async (code) => setPromo(await api(`/api/promo-codes/check?code=${encodeURIComponent(code)}`));
     const removePromo = () => setPromo(null);
     const getOrders = useCallback(() => request("/api/orders"), [request]);
+    const getInvoice = (id) => request(`/api/orders/${id}/invoice`, { file: true });
     const askAssistant = async (path, body) => {
         const answer = await request(path, { method: "POST", body, url: ASSISTANT_URL });
         if (answer.cancelled.length > 0) setOrdersVersion((version) => version + 1);
@@ -206,7 +207,7 @@ const ShopContextProvider = (props) => {
         user: session?.user, balance, signup, login, logout,
         cartItems, cartError, addToCart, changeQuantity, removeFromCart, checkout, getTotalCartAmount, getTotalCartItems,
         promo, applyPromo, removePromo, withPromo, getDiscountedCartAmount,
-        getOrders, cancelOrder, ordersVersion, askAssistant,
+        getOrders, getInvoice, cancelOrder, ordersVersion, askAssistant,
     };
     return (
         <ShopContext.Provider value={contextValue}>

@@ -44,6 +44,7 @@ Send the token from signup or login as `Authorization: Bearer <token>` where log
 | `GET /api/promo-codes/check?code=` | | The code and its discount in percent, or "Invalid promo code" |
 | `GET /api/orders` | yes | Your orders, newest first |
 | `GET /api/orders/{id}` | yes | One of your orders |
+| `GET /api/orders/{id}/invoice` | yes | The order's invoice, as a PDF |
 | `POST /api/orders/{id}/cancel` | yes | Cancels an order that hasn't shipped, and refunds it |
 
 Every account starts with $1000 of demo money. No real payments are taken.
@@ -51,6 +52,19 @@ Every account starts with $1000 of demo money. No real payments are taken.
 The promo codes are `EXPRESS10` (10% off) and `EXPRESS20` (20% off). To add one, add it to `order/PromoCode.java`.
 
 Errors come back as JSON, with a message to show the user in `detail`.
+
+## Work in the background
+
+Two things run on their own threads, so no customer waits for them:
+
+- **Shipping** (`order/ShippingJob.java`, `@Scheduled`): every 10 seconds it ships orders placed more than 5 minutes
+  ago, and delivers orders that shipped more than 5 minutes ago. Change the times in `application.properties`, or
+  set `SHIP_AFTER=1m` and `DELIVER_AFTER=1m` in `.env`.
+- **Invoices** (`order/InvoiceService.java`, `@Async`): makes the PDF right after checkout and saves it in the
+  database. If it is missing, it is made when the customer asks for it.
+
+Shipping, checkout and cancelling lock the customer's row first (`UserRepository.lockById`), so an order can't be shipped and
+cancelled at the same moment.
 
 ## Tools for the order support assistant
 
@@ -69,4 +83,4 @@ comes from the token, never from the assistant.
 ## Changing the database
 
 Tables are created by the files in `src/main/resources/db/migration`. Don't edit a file that has already
-run: add a new one, such as `V8__add_reviews.sql`.
+run: add a new one, such as `V9__add_reviews.sql`.

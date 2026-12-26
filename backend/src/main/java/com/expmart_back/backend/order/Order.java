@@ -45,6 +45,10 @@ public class Order {
 	/** Taken from the customer's demo money. 0 for orders placed before demo money existed. */
 	private BigDecimal paid;
 	private Instant createdAt;
+	/** Empty until the order ships. */
+	private Instant shippedAt;
+	/** Empty until the order arrives. */
+	private Instant deliveredAt;
 	@OneToMany(mappedBy = "order", cascade = CascadeType.ALL)
 	@OrderBy("id")
 	private List<OrderItem> items = new ArrayList<>();
@@ -61,6 +65,21 @@ public class Order {
 		this.promoCode = (promo == null) ? null : promo.name();
 		this.discount = fullPrice.subtract(this.total);
 		this.paid = this.total;
+	}
+
+	/** Placed becomes shipped, and shipped becomes delivered. */
+	void moveOn() {
+		switch (status) {
+			case PLACED -> {
+				status = OrderStatus.SHIPPED;
+				shippedAt = Instant.now();
+			}
+			case SHIPPED -> {
+				status = OrderStatus.DELIVERED;
+				deliveredAt = Instant.now();
+			}
+			default -> throw new IllegalStateException("A " + status + " order can't move on");
+		}
 	}
 
 	BigDecimal refunded() {

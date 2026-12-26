@@ -7,18 +7,54 @@ import { money } from '../money';
 import { productImage } from '../productImages';
 
 const statusNames = { PLACED: 'Placed', SHIPPED: 'Shipped', DELIVERED: 'Delivered', CANCELLED: 'Cancelled' };
+const REFRESH_MS = 10000;
+
+const saveFile = (blob, name) => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+};
 
 const MyOrders = () => {
-  const { user, balance, getOrders, cancelOrder, ordersVersion } = useContext(ShopContext);
+  const { user, balance, getOrders, getInvoice, cancelOrder, ordersVersion } = useContext(ShopContext);
   const [orders, setOrders] = useState(null); // null while loading
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(null); // id of the order we're asking "are you sure?" about
   const [cancelling, setCancelling] = useState(false);
+  const [downloading, setDownloading] = useState(null); // id of the order whose invoice is on its way
 
   useEffect(() => {
     if (!user) return;
     getOrders().then(setOrders).catch((e) => setError(e.message));
   }, [user, getOrders, ordersVersion]);
+
+  // Orders ship and arrive by themselves, so keep looking while there is one that can still move.
+  const moving = orders?.some((order) => order.status === 'PLACED' || order.status === 'SHIPPED');
+  useEffect(() => {
+    if (!user || !moving || cancelling) return;
+    let stopped = false;
+    const timer = setInterval(() => {
+      getOrders().then((latest) => { if (!stopped) setOrders(latest); }).catch(() => {});
+    }, REFRESH_MS);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [user, moving, cancelling, getOrders]);
+
+  const downloadInvoice = async (id) => {
+    setError('');
+    setDownloading(id);
+    try {
+      saveFile(await getInvoice(id), `expressmart-invoice-${id}.pdf`);
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setDownloading(null);
+    }
+  };
 
   const cancel = async (id) => {
     setError('');
@@ -35,6 +71,10 @@ const MyOrders = () => {
       setAsking(null);
     }
   };
+
+  const invoiceButton = (id) => (
+    <button onClick={() => downloadInvoice(id)} disabled={downloading === id}>Invoice</button>
+  );
 
   if (!user) {
     return <Navigate to='/login' state={{ from: '/orders' }} replace/>;
@@ -77,7 +117,11 @@ const MyOrders = () => {
                   <button className='danger' onClick={() => cancel(order.id)} disabled={cancelling}>Yes, cancel it</button>
                   <button onClick={() => setAsking(null)} disabled={cancelling}>Keep it</button>
                 </div>
-              : <button onClick={() => setAsking(order.id)}>Cancel order</button>)}
+              : <div className='myorders-confirm'>
+                  {invoiceButton(order.id)}
+                  <button onClick={() => setAsking(order.id)}>Cancel order</button>
+                </div>)}
+            {order.status !== 'PLACED' && invoiceButton(order.id)}
           </div>
         </section>
       ))}

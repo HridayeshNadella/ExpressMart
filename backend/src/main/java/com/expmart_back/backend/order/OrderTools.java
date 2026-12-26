@@ -1,6 +1,7 @@
 package com.expmart_back.backend.order;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Supplier;
@@ -97,11 +98,12 @@ class OrderTools {
 	record FoundOrders(int totalFound, List<OrderInfo> orders) {
 	}
 
-	record OrderInfo(long orderId, OrderStatus status, String placedAt, String promoCode, BigDecimal discount,
-			BigDecimal total, BigDecimal paid, BigDecimal refunded, boolean canBeCancelled, List<ItemInfo> items) {
+	record OrderInfo(long orderId, OrderStatus status, String placedAt, String shippedAt, String deliveredAt,
+			String promoCode, BigDecimal discount, BigDecimal total, BigDecimal paid, BigDecimal refunded, boolean canBeCancelled, List<ItemInfo> items) {
 
 		static OrderInfo of(OrderView order) {
 			return new OrderInfo(order.id(), order.status(), order.createdAt().toString(),
+					time(order.shippedAt()), time(order.deliveredAt()),
 					order.promoCode() == null ? "none" : order.promoCode(), order.discount(), order.total(),
 					order.paid(), order.refunded(), order.status() == OrderStatus.PLACED,
 					order.items()
@@ -111,6 +113,10 @@ class OrderTools {
 						.toList());
 		}
 
+	}
+
+	private static String time(Instant time) {
+		return time == null ? "not yet" : time.toString();
 	}
 
 	record ItemInfo(String productName, String size, int quantity, BigDecimal unitPrice) {

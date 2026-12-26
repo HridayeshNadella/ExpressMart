@@ -9,7 +9,8 @@ export class ApiError extends Error {
 }
 
 // Calls the backend. If it fails, the error's message can be shown to the shopper.
-export async function api(path, { method = 'GET', body, token, url = API_URL } = {}) {
+// With "file" the answer is a file, such as a PDF, and not JSON.
+export async function api(path, { method = 'GET', body, token, url = API_URL, file = false } = {}) {
   const headers = {};
   if (body) headers['Content-Type'] = 'application/json';
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -21,6 +22,7 @@ export async function api(path, { method = 'GET', body, token, url = API_URL } =
     const who = url === ASSISTANT_URL ? 'the assistant' : 'the shop';
     throw new ApiError(`Can't reach ${who} right now. Please try again in a moment.`, 0);
   }
+  if (file && response.ok) return response.blob();
   const data = await response.json().catch(() => null);
   if (!response.ok) {
     const message = typeof data?.detail === 'string' ? data.detail : 'Something went wrong. Please try again.';

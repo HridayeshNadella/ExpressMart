@@ -115,6 +115,7 @@ class OrderToolsTest {
 		assertThat(order).containsEntry("orderId", id)
 			.containsEntry("status", "PLACED")
 			.containsEntry("promoCode", "none")
+			.containsEntry("shippedAt", "not yet")
 			.containsEntry("canBeCancelled", true);
 		assertThat(order.get("placedAt").toString()).startsWith("20").endsWith("Z");
 		assertThat(((Number) order.get("total")).doubleValue()).isEqualTo(85);

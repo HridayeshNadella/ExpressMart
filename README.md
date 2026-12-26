@@ -13,6 +13,7 @@ your own computer.
 - Get $1000 of demo money when you sign up
 - Add products to the cart in a chosen size, and pay for the order with demo money
 - Use the promo code `EXPRESS10` for 10% off or `EXPRESS20` for 20% off
+- Watch your orders ship and arrive by themselves, and download an invoice (PDF) for each
 - See past orders, and cancel the ones that haven't shipped for a refund
 - Ask the **Order help** chat about your orders, in your own words
 
@@ -100,7 +101,7 @@ cd assistant
 .venv\Scripts\python -m pytest
 ```
 
-There are 43 backend tests and 19 assistant tests. They need no MySQL and no AI model.
+There are 49 backend tests and 19 assistant tests. They need no MySQL and no AI model.
 
 More detail, including the full API: [backend README](backend/README.md) and
 [assistant README](assistant/README.md).

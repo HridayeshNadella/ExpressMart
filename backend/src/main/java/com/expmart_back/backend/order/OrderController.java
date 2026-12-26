@@ -5,7 +5,10 @@ import java.util.List;
 import com.expmart_back.backend.common.UserId;
 import com.expmart_back.backend.order.OrderService.OrderView;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 class OrderController {
 
 	private final OrderService orders;
+	private final InvoiceService invoices;
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
@@ -35,6 +39,13 @@ class OrderController {
 	@GetMapping("/{id}")
 	OrderView get(@UserId Long userId, @PathVariable Long id) {
 		return orders.get(userId, id);
+	}
+
+	@GetMapping(path = "/{id}/invoice", produces = MediaType.APPLICATION_PDF_VALUE)
+	ResponseEntity<byte[]> invoice(@UserId Long userId, @PathVariable Long id) {
+		return ResponseEntity.ok()
+			.header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename=\"expressmart-invoice-" + id + ".pdf\"")
+			.body(invoices.get(userId, id));
 	}
 
 	@PostMapping("/{id}/cancel")
