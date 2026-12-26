@@ -2,7 +2,6 @@ import { useContext, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import './CSS/MyOrders.css';
 import { ShopContext } from '../Context/ShopContext';
-import Price from '../components/Price/Price';
 import { money } from '../money';
 import { productImage } from '../productImages';
 
@@ -17,8 +16,15 @@ const saveFile = (blob, name) => {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 };
 
+// What was paid for this item, so the items add up to the total. A discount is a whole percentage, taken off
+// the price of each product and rounded to the cent, like the backend does it.
+const paidFor = (item, { total, discount }) => {
+  const percent = discount > 0 ? Math.round(100 * discount / (total + discount)) : 0;
+  return item.quantity * Math.round(Math.round(item.unit_price * 100) * (100 - percent) / 100) / 100;
+};
+
 const MyOrders = () => {
-  const { user, balance, getOrders, getInvoice, cancelOrder, ordersVersion } = useContext(ShopContext);
+  const { user, getOrders, getInvoice, cancelOrder, ordersVersion } = useContext(ShopContext);
   const [orders, setOrders] = useState(null); // null while loading
   const [error, setError] = useState('');
   const [asking, setAsking] = useState(null); // id of the order we're asking "are you sure?" about
@@ -81,10 +87,7 @@ const MyOrders = () => {
   }
   return (
     <div className='myorders'>
-      <div className='myorders-heading'>
-        <h1>My Orders</h1>
-        {balance !== null && <p>Your demo money: <b>{money(balance)}</b></p>}
-      </div>
+      <h1>My Orders</h1>
       {error && <p className='shop-message' role='alert'>{error}</p>}
       {!orders && !error && <p>Loading your orders...</p>}
       {orders?.length === 0 && <p>You have no orders yet. <Link to='/'>Start shopping</Link></p>}
@@ -103,14 +106,11 @@ const MyOrders = () => {
                 <p>{item.product_name}</p>
                 <p className='myorders-details'>{item.size && `Size: ${item.size} · `}Quantity: {item.quantity}</p>
               </div>
-              <p className='myorders-price'>{money(item.line_total)}</p>
+              <p className='myorders-price'>{money(paidFor(item, order))}</p>
             </div>
           ))}
           <div className='myorders-bottom'>
-            <p>
-              Total: <b><Price full={order.total + (order.discount || 0)} now={order.total}/></b>
-              {order.promo_code && <span className='myorders-status promo'>{order.promo_code}</span>}
-            </p>
+            <p>Total: <b>{money(order.total)}</b></p>
             {order.status === 'PLACED' && (asking === order.id
               ? <div className='myorders-confirm'>
                   <span>Cancel this order?{order.paid > 0 && ` You'll get ${money(order.paid)} back.`}</span>

@@ -120,14 +120,8 @@
     }
 }
 @media (max-width: 600px){
-    /* No room here on a phone: the cart and My Orders show it too. */
-    .nav-balance{
-        display: none;
-    }
-}
-@media (max-width: 480px){
     .Navbar{
-        column-gap: 10px;
+        column-gap: 4px;
         padding: 10px 14px;
     }
     .nav-menu{
@@ -135,17 +129,33 @@
         font-size: 15px;
     }
     .nav-logo{
-        gap: 6px;
+        gap: 5px;
     }
     .nav-logo img{
-        height: 34px;
+        height: 30px;
     }
     .nav-logo p{
-        font-size: 16px;
+        font-size: 14px;
+    }
+    .nav-login-cart{
+        gap: 8px;
+        margin-left: auto;
+    }
+    .nav-login-cart a img{
+        width: 32px;
     }
     .nav-login-cart button{
-        width: 76px;
-        height: 38px;
-        font-size: 15px;
+        width: 60px;
+        height: 36px;
+        font-size: 13px;
+    }
+    .nav-balance{
+        font-size: 11px;
+    }
+    .nav-balance b{
+        font-size: 14px;
+    }
+    .nav-cart-count{
+        margin-left: -20px;
     }
 }
